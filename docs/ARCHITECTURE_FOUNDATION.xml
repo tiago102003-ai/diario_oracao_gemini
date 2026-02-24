@@ -1,0 +1,492 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<response>
+  <reasoning>
+    <step id="1">Web-first PWA + Capacitor mandates SSR/SSG for SEO; client hydration only where needed.</step>
+    <step id="2">Supabase auth.users is source of truth; tb_users extends with minimal profile, no sensitive text.</step>
+    <step id="3">Thread-based prayer model requires parent_id self-reference; outcome enum constrains lifecycle.</step>
+    <step id="4">RLS deny-by-default; owner-scoped policies; no admin SELECT on sensitive columns.</step>
+    <step id="5">Fasting and temptation need timezone-aware scheduling; hybrid server/device orchestration.</step>
+    <step id="6">Temptation logs are highest sensitivity; RLS + optional column-level encryption for at-rest.</step>
+    <step id="7">Prayer board nodes require theological_justification FK or inline; masonry layout is client-only.</step>
+    <step id="8">PIN lock on focus/resume uses visibilitychange + Capacitor app state; no server round-trip.</step>
+    <step id="9">Stripe webhooks need idempotency, signature verification, and async processing.</step>
+    <step id="10">Indexes target owner+status, created_at ranges, and schedule windows for cron jobs.</step>
+    <step id="11">Triggers handle updated_at, status transitions, and duration calculations.</step>
+    <step id="12">Recovery: snapshot-based restore, policy audit, and retry queues for webhooks.</step>
+  </reasoning>
+
+  <architecture_decisions>
+    <decision id="AD-001">
+      <topic>Admin access to private spiritual content</topic>
+      <choice>Strict zero-access: admins cannot read any user private text payloads</choice>
+      <why>Compliance with confessional privacy expectations; reduces insider threat surface; aligns with constitutional rule 3</why>
+      <alternatives_considered>
+        <alternative>Break-glass audited access for emergencies</alternative>
+        <alternative>Metadata-only admin visibility</alternative>
+      </alternatives_considered>
+      <risks>
+        <risk>Support cannot assist with content-specific issues; users must self-diagnose or export</risk>
+      </risks>
+    </decision>
+    <decision id="AD-002">
+      <topic>Notification orchestration</topic>
+      <choice>Hybrid: server schedules critical reminders; device handles short-term and offline windows</choice>
+      <why>Safari PWA push limitations; timezone-aware scheduling on server; offline resilience on device</why>
+      <alternatives_considered>
+        <alternative>Server-primary only</alternative>
+        <alternative>Device-primary only</alternative>
+      </alternatives_considered>
+      <risks>
+        <risk>Two code paths to maintain; sync drift between server and device schedules</risk>
+      </risks>
+    </decision>
+    <decision id="AD-003">
+      <topic>Data schema posture</topic>
+      <choice>Deny-by-default RLS; owner-scoped policies; auditable operational metadata</choice>
+      <why>Constitutional rule 2; no accidental exposure; audit trail for compliance</why>
+      <alternatives_considered>
+        <alternative>Allow-by-default with explicit deny policies</alternative>
+      </alternatives_considered>
+      <risks>
+        <risk>Policy misconfiguration can lock users out; requires thorough testing</risk>
+      </risks>
+    </decision>
+    <decision id="AD-004">
+      <topic>Thread-based prayer model</topic>
+      <choice>Single tb_prayers_core for root petitions; tb_prayer_sub_events for dated sub-events with parent FK</choice>
+      <why>Clear hierarchy; efficient queries; outcome status on root only</why>
+      <alternatives_considered>
+        <alternative>Adjacency list in single table</alternative>
+        <alternative>Closure table for arbitrary depth</alternative>
+      </alternatives_considered>
+      <risks>
+        <risk>Deep nesting requires recursive CTE; limit depth in app if needed</risk>
+      </risks>
+    </decision>
+    <decision id="AD-005">
+      <topic>Fasting duration bounds</topic>
+      <choice>4 hours minimum, 31 days maximum; stored as interval or end_ts</choice>
+      <why>Product requirement; prevents invalid configurations</why>
+      <alternatives_considered>
+        <alternative>Unbounded upper limit</alternative>
+      </alternatives_considered>
+      <risks>
+        <risk>Edge cases at DST boundaries; use timestamptz consistently</risk>
+      </risks>
+    </decision>
+    <decision id="AD-006">
+      <topic>Monetization integration</topic>
+      <choice>Stripe webhooks via Next.js API routes; no in-app payment UI; subscription managed on web</choice>
+      <why>Business constraint; PCI scope reduction; web-first conversion</why>
+      <alternatives_considered>
+        <alternative>In-app purchase (IAP) for native</alternative>
+      </alternatives_considered>
+      <risks>
+        <risk>App Store/Play Store may require IAP for digital goods; legal review needed</risk>
+      </risks>
+    </decision>
+    <decision id="AD-007">
+      <topic>PIN lock implementation</topic>
+      <choice>Client-side only; visibilitychange + Capacitor app state; hashed PIN in secure storage</choice>
+      <why>No server round-trip; works offline; reduces attack surface</why>
+      <alternatives_considered>
+        <alternative>Server-validated PIN</alternative>
+      </alternatives_considered>
+      <risks>
+        <risk>PIN bypass if device compromised; recommend biometric as optional enhancement</risk>
+      </risks>
+    </decision>
+    <decision id="AD-008">
+      <topic>Prayer board theological justification</topic>
+      <choice>Mandatory text field per node; stored in tb_prayer_board_nodes; validated non-empty</choice>
+      <why>Product requirement; ensures intentional submission</why>
+      <alternatives_considered>
+        <alternative>Optional justification</alternative>
+        <alternative>FK to shared theology snippets table</alternative>
+      </alternatives_considered>
+      <risks>
+        <risk>Users may paste minimal text; consider min length or structured prompts</risk>
+      </risks>
+    </decision>
+  </architecture_decisions>
+
+  <database_sql_plan>
+    <schemas>
+      <schema name="public">Default Supabase schema; all app tables reside here</schema>
+      <schema name="extensions">Supabase-managed; uuid-ossp, pgcrypto available</schema>
+    </schemas>
+
+    <tables>
+      <table name="tb_users">
+        <columns>
+          <column name="id" type="uuid" pk="true" fk="auth.users(id) ON DELETE CASCADE"/>
+          <column name="display_name" type="text" nullable="true"/>
+          <column name="avatar_url" type="text" nullable="true"/>
+          <column name="timezone" type="text" default="UTC"/>
+          <column name="subscription_status" type="text" default="free" check="subscription_status IN ('free','active','canceled','past_due')"/>
+          <column name="subscription_id" type="text" nullable="true"/>
+          <column name="created_at" type="timestamptz" default="now()"/>
+          <column name="updated_at" type="timestamptz" default="now()"/>
+        </columns>
+        <constraints>
+          <constraint type="pk">id PRIMARY KEY</constraint>
+          <constraint type="fk">id REFERENCES auth.users(id) ON DELETE CASCADE</constraint>
+        </constraints>
+        <rls_rationale>Owner can SELECT/UPDATE own row only; no admin access to subscription_id</rls_rationale>
+      </table>
+
+      <table name="tb_prayers_core">
+        <columns>
+          <column name="id" type="uuid" pk="true" default="gen_random_uuid()"/>
+          <column name="user_id" type="uuid" fk="tb_users(id) ON DELETE CASCADE" not_null="true"/>
+          <column name="title" type="text" not_null="true"/>
+          <column name="outcome" type="text" nullable="true" check="outcome IN ('deserto','oracao_atendida','porta_fechada')"/>
+          <column name="created_at" type="timestamptz" default="now()"/>
+          <column name="updated_at" type="timestamptz" default="now()"/>
+        </columns>
+        <constraints>
+          <constraint type="pk">id PRIMARY KEY</constraint>
+          <constraint type="fk">user_id REFERENCES tb_users(id) ON DELETE CASCADE</constraint>
+        </constraints>
+        <rls_rationale>Owner-only SELECT/INSERT/UPDATE/DELETE; no admin SELECT on title</rls_rationale>
+      </table>
+
+      <table name="tb_prayer_sub_events">
+        <columns>
+          <column name="id" type="uuid" pk="true" default="gen_random_uuid()"/>
+          <column name="prayer_id" type="uuid" fk="tb_prayers_core(id) ON DELETE CASCADE" not_null="true"/>
+          <column name="event_date" type="date" not_null="true"/>
+          <column name="content" type="text" not_null="true"/>
+          <column name="media_urls" type="text[]" nullable="true"/>
+          <column name="created_at" type="timestamptz" default="now()"/>
+          <column name="updated_at" type="timestamptz" default="now()"/>
+        </columns>
+        <constraints>
+          <constraint type="pk">id PRIMARY KEY</constraint>
+          <constraint type="fk">prayer_id REFERENCES tb_prayers_core(id) ON DELETE CASCADE</constraint>
+        </constraints>
+        <rls_rationale>Owner via prayer_id->user_id; no admin SELECT on content</rls_rationale>
+      </table>
+
+      <table name="tb_fasting_cycles">
+        <columns>
+          <column name="id" type="uuid" pk="true" default="gen_random_uuid()"/>
+          <column name="user_id" type="uuid" fk="tb_users(id) ON DELETE CASCADE" not_null="true"/>
+          <column name="prayer_id" type="uuid" fk="tb_prayers_core(id) ON DELETE SET NULL" nullable="true"/>
+          <column name="thematic_type" type="text" not_null="true"/>
+          <column name="started_at" type="timestamptz" not_null="true"/>
+          <column name="duration_hours" type="integer" not_null="true" check="duration_hours &gt;= 4 AND duration_hours &lt;= 744"/>
+          <column name="timezone" type="text" not_null="true" default="UTC"/>
+          <column name="notification_windows" type="jsonb" nullable="true"/>
+          <column name="status" type="text" default="active" check="status IN ('active','completed','abandoned')"/>
+          <column name="created_at" type="timestamptz" default="now()"/>
+          <column name="updated_at" type="timestamptz" default="now()"/>
+        </columns>
+        <constraints>
+          <constraint type="pk">id PRIMARY KEY</constraint>
+          <constraint type="fk">user_id REFERENCES tb_users(id) ON DELETE CASCADE</constraint>
+          <constraint type="fk">prayer_id REFERENCES tb_prayers_core(id) ON DELETE SET NULL</constraint>
+        </constraints>
+        <rls_rationale>Owner-only access; no admin SELECT on thematic_type or notification_windows</rls_rationale>
+      </table>
+
+      <table name="tb_crisis_entries">
+        <columns>
+          <column name="id" type="uuid" pk="true" default="gen_random_uuid()"/>
+          <column name="user_id" type="uuid" fk="tb_users(id) ON DELETE CASCADE" not_null="true"/>
+          <column name="title" type="text" not_null="true"/>
+          <column name="content" type="text" not_null="true"/>
+          <column name="created_at" type="timestamptz" default="now()"/>
+          <column name="resolved_at" type="timestamptz" nullable="true"/>
+          <column name="updated_at" type="timestamptz" default="now()"/>
+        </columns>
+        <constraints>
+          <constraint type="pk">id PRIMARY KEY</constraint>
+          <constraint type="fk">user_id REFERENCES tb_users(id) ON DELETE CASCADE</constraint>
+          <constraint type="check">resolved_at IS NULL OR resolved_at &gt;= created_at</constraint>
+        </constraints>
+        <rls_rationale>Owner-only access; no admin SELECT on title or content</rls_rationale>
+      </table>
+
+      <table name="tb_temptation_triggers_logs">
+        <columns>
+          <column name="id" type="uuid" pk="true" default="gen_random_uuid()"/>
+          <column name="user_id" type="uuid" fk="tb_users(id) ON DELETE CASCADE" not_null="true"/>
+          <column name="trigger_type" type="text" not_null="true"/>
+          <column name="pattern_description" type="text" nullable="true"/>
+          <column name="typical_times" type="jsonb" nullable="true"/>
+          <column name="timezone" type="text" not_null="true" default="UTC"/>
+          <column name="sos_devotional_ids" type="uuid[]" nullable="true"/>
+          <column name="is_active" type="boolean" default="true"/>
+          <column name="created_at" type="timestamptz" default="now()"/>
+          <column name="updated_at" type="timestamptz" default="now()"/>
+        </columns>
+        <constraints>
+          <constraint type="pk">id PRIMARY KEY</constraint>
+          <constraint type="fk">user_id REFERENCES tb_users(id) ON DELETE CASCADE</constraint>
+        </constraints>
+        <rls_rationale>Owner-only; highest sensitivity; consider column-level encryption for pattern_description</rls_rationale>
+      </table>
+
+      <table name="tb_prayer_board_nodes">
+        <columns>
+          <column name="id" type="uuid" pk="true" default="gen_random_uuid()"/>
+          <column name="user_id" type="uuid" fk="tb_users(id) ON DELETE CASCADE" not_null="true"/>
+          <column name="title" type="text" not_null="true"/>
+          <column name="theological_justification" type="text" not_null="true"/>
+          <column name="image_url" type="text" nullable="true"/>
+          <column name="position_order" type="integer" default="0"/>
+          <column name="created_at" type="timestamptz" default="now()"/>
+          <column name="updated_at" type="timestamptz" default="now()"/>
+        </columns>
+        <constraints>
+          <constraint type="pk">id PRIMARY KEY</constraint>
+          <constraint type="fk">user_id REFERENCES tb_users(id) ON DELETE CASCADE</constraint>
+          <constraint type="check">char_length(theological_justification) &gt;= 10</constraint>
+        </constraints>
+        <rls_rationale>Owner-only; no admin SELECT on title or theological_justification</rls_rationale>
+      </table>
+    </tables>
+
+    <rls_policies>
+      <policy table="tb_users">
+        <policy name="users_select_own">SELECT: auth.uid() = id</policy>
+        <policy name="users_update_own">UPDATE: auth.uid() = id</policy>
+        <policy name="users_insert_own">INSERT: auth.uid() = id</policy>
+        <policy name="users_no_delete">DELETE: false (soft delete via flag if needed)</policy>
+      </policy>
+      <policy table="tb_prayers_core">
+        <policy name="prayers_select_own">SELECT: auth.uid() = user_id</policy>
+        <policy name="prayers_insert_own">INSERT: auth.uid() = user_id</policy>
+        <policy name="prayers_update_own">UPDATE: auth.uid() = user_id</policy>
+        <policy name="prayers_delete_own">DELETE: auth.uid() = user_id</policy>
+      </policy>
+      <policy table="tb_prayer_sub_events">
+        <policy name="sub_events_select_via_prayer">SELECT: EXISTS (SELECT 1 FROM tb_prayers_core p WHERE p.id = prayer_id AND p.user_id = auth.uid())</policy>
+        <policy name="sub_events_insert_via_prayer">INSERT: EXISTS (SELECT 1 FROM tb_prayers_core p WHERE p.id = prayer_id AND p.user_id = auth.uid())</policy>
+        <policy name="sub_events_update_via_prayer">UPDATE: EXISTS (SELECT 1 FROM tb_prayers_core p WHERE p.id = prayer_id AND p.user_id = auth.uid())</policy>
+        <policy name="sub_events_delete_via_prayer">DELETE: EXISTS (SELECT 1 FROM tb_prayers_core p WHERE p.id = prayer_id AND p.user_id = auth.uid())</policy>
+      </policy>
+      <policy table="tb_fasting_cycles">
+        <policy name="fasting_select_own">SELECT: auth.uid() = user_id</policy>
+        <policy name="fasting_insert_own">INSERT: auth.uid() = user_id</policy>
+        <policy name="fasting_update_own">UPDATE: auth.uid() = user_id</policy>
+        <policy name="fasting_delete_own">DELETE: auth.uid() = user_id</policy>
+      </policy>
+      <policy table="tb_crisis_entries">
+        <policy name="crisis_select_own">SELECT: auth.uid() = user_id</policy>
+        <policy name="crisis_insert_own">INSERT: auth.uid() = user_id</policy>
+        <policy name="crisis_update_own">UPDATE: auth.uid() = user_id</policy>
+        <policy name="crisis_delete_own">DELETE: auth.uid() = user_id</policy>
+      </policy>
+      <policy table="tb_temptation_triggers_logs">
+        <policy name="temptation_select_own">SELECT: auth.uid() = user_id</policy>
+        <policy name="temptation_insert_own">INSERT: auth.uid() = user_id</policy>
+        <policy name="temptation_update_own">UPDATE: auth.uid() = user_id</policy>
+        <policy name="temptation_delete_own">DELETE: auth.uid() = user_id</policy>
+      </policy>
+      <policy table="tb_prayer_board_nodes">
+        <policy name="board_select_own">SELECT: auth.uid() = user_id</policy>
+        <policy name="board_insert_own">INSERT: auth.uid() = user_id</policy>
+        <policy name="board_update_own">UPDATE: auth.uid() = user_id</policy>
+        <policy name="board_delete_own">DELETE: auth.uid() = user_id</policy>
+      </policy>
+      <admin_boundary>Service role bypasses RLS for operational tasks (e.g. webhook writes); admin dashboard MUST NOT query sensitive columns. Use separate read-only role for analytics with column exclusions.</admin_boundary>
+    </rls_policies>
+
+    <indexes>
+      <index table="tb_prayers_core" name="idx_prayers_user_created">(user_id, created_at DESC)</index>
+      <index table="tb_prayers_core" name="idx_prayers_user_outcome">(user_id, outcome) WHERE outcome IS NOT NULL</index>
+      <index table="tb_prayer_sub_events" name="idx_sub_events_prayer_date">(prayer_id, event_date DESC)</index>
+      <index table="tb_fasting_cycles" name="idx_fasting_user_status">(user_id, status)</index>
+      <index table="tb_fasting_cycles" name="idx_fasting_started">(started_at) WHERE status = 'active'</index>
+      <index table="tb_crisis_entries" name="idx_crisis_user_resolved">(user_id, resolved_at) WHERE resolved_at IS NULL</index>
+      <index table="tb_temptation_triggers_logs" name="idx_temptation_user_active">(user_id, is_active) WHERE is_active = true</index>
+      <index table="tb_prayer_board_nodes" name="idx_board_user_order">(user_id, position_order)</index>
+    </indexes>
+
+    <triggers_and_functions>
+      <function name="fn_updated_at">CREATE OR REPLACE FUNCTION fn_updated_at() RETURNS TRIGGER AS $$ BEGIN NEW.updated_at = now(); RETURN NEW; END; $$ LANGUAGE plpgsql;</function>
+      <trigger table="tb_users" name="tr_users_updated">BEFORE UPDATE ON tb_users FOR EACH ROW EXECUTE fn_updated_at()</trigger>
+      <trigger table="tb_prayers_core" name="tr_prayers_updated">BEFORE UPDATE ON tb_prayers_core FOR EACH ROW EXECUTE fn_updated_at()</trigger>
+      <trigger table="tb_prayer_sub_events" name="tr_sub_events_updated">BEFORE UPDATE ON tb_prayer_sub_events FOR EACH ROW EXECUTE fn_updated_at()</trigger>
+      <trigger table="tb_fasting_cycles" name="tr_fasting_updated">BEFORE UPDATE ON tb_fasting_cycles FOR EACH ROW EXECUTE fn_updated_at()</trigger>
+      <trigger table="tb_crisis_entries" name="tr_crisis_updated">BEFORE UPDATE ON tb_crisis_entries FOR EACH ROW EXECUTE fn_updated_at()</trigger>
+      <trigger table="tb_temptation_triggers_logs" name="tr_temptation_updated">BEFORE UPDATE ON tb_temptation_triggers_logs FOR EACH ROW EXECUTE fn_updated_at()</trigger>
+      <trigger table="tb_prayer_board_nodes" name="tr_board_updated">BEFORE UPDATE ON tb_prayer_board_nodes FOR EACH ROW EXECUTE fn_updated_at()</trigger>
+      <function name="fn_crisis_duration">Compute longevity from first created_at to resolved_at for crisis inventory; implement as view or materialized view if needed</function>
+    </triggers_and_functions>
+  </database_sql_plan>
+
+  <app_scaffold_plan>
+    <directory_tree>
+      <path>app/</path>
+      <path>app/(auth)/login/</path>
+      <path>app/(auth)/register/</path>
+      <path>app/dashboard/layout.tsx</path>
+      <path>app/dashboard/page.tsx</path>
+      <path>app/dashboard/prayers/</path>
+      <path>app/dashboard/prayers/[id]/</path>
+      <path>app/dashboard/crisis/</path>
+      <path>app/dashboard/fasting/</path>
+      <path>app/dashboard/temptations/</path>
+      <path>app/dashboard/board/</path>
+      <path>app/dashboard/settings/</path>
+      <path>app/api/</path>
+      <path>app/api/webhooks/stripe/route.ts</path>
+      <path>app/api/push/register/route.ts</path>
+      <path>app/api/push/schedule/route.ts</path>
+      <path>components/</path>
+      <path>components/ui/</path>
+      <path>components/prayer/</path>
+      <path>components/crisis/</path>
+      <path>components/fasting/</path>
+      <path>components/temptation/</path>
+      <path>components/board/</path>
+      <path>components/layout/</path>
+      <path>components/auth/</path>
+      <path>lib/</path>
+      <path>lib/supabase/</path>
+      <path>lib/stripe/</path>
+      <path>lib/push/</path>
+      <path>hooks/</path>
+      <path>hooks/usePinLock.ts</path>
+      <path>hooks/useVisibilityChange.ts</path>
+      <path>types/</path>
+      <path>supabase/</path>
+      <path>supabase/migrations/</path>
+      <path>public/</path>
+    </directory_tree>
+
+    <core_components>
+      <component module="A" name="PrayerTimeline">Server component for list; client for add/edit; thread navigation</component>
+      <component module="A" name="PrayerPetitionCard">Displays root petition with outcome badge</component>
+      <component module="A" name="SubEventList">Dated sub-events with media thumbnails</component>
+      <component module="A" name="SubEventForm">Form for new sub-event with optional media upload</component>
+      <component module="B" name="CrisisInventory">Private list of crisis entries with longevity display</component>
+      <component module="B" name="CrisisEntryForm">Form for new crisis; resolved_at on closure</component>
+      <component module="C" name="FastingTimer">Circular progress UI; client-side countdown</component>
+      <component module="C" name="FastingCycleForm">Form: thematic_type, duration, prayer link, notification windows</component>
+      <component module="C" name="FastingCycleList">Active and past cycles</component>
+      <component module="D" name="TemptationTriggerForm">Catalog trigger type, pattern, typical times</component>
+      <component module="D" name="TemptationTriggerList">List with SOS action buttons</component>
+      <component module="D" name="SosActionButton">Opens devotional reading; logs evasion attempt</component>
+      <component module="E" name="PrayerBoardMasonry">Masonry layout; post-it style cards</component>
+      <component module="E" name="BoardNodeCard">Node with title, justification, optional image</component>
+      <component module="E" name="BoardNodeForm">Form with mandatory theological_justification</component>
+      <component shared name="PinLockOverlay">Full-screen PIN entry; blocks UI until correct</component>
+      <component shared name="AppShell">Dashboard layout with nav; wraps children in PinLock context</component>
+    </core_components>
+
+    <api_routes>
+      <route path="/api/webhooks/stripe" method="POST">Verify Stripe signature; idempotency key; async process subscription events; return 200 quickly</route>
+      <route path="/api/push/register" method="POST">Store FCM/APNs token for user; require auth</route>
+      <route path="/api/push/schedule" method="POST">Stub for server-side notification scheduling; integrate with cron/edge function later</route>
+    </api_routes>
+
+    <state_and_auth_flow>
+      <flow name="auth">Supabase Auth (email/password or OAuth); session in cookie; middleware protects (dashboard) routes</flow>
+      <flow name="pin_lock">On visibilitychange to visible or Capacitor app resume: if session exists and PIN not validated in last N minutes, show PinLockOverlay. Validate against hashed PIN in secure storage (localStorage/capacitor Preferences). On success, allow access.</flow>
+      <flow name="session_dehydration">Supabase client rehydrates from cookie; no server round-trip for PIN</flow>
+    </state_and_auth_flow>
+  </app_scaffold_plan>
+
+  <module_specs>
+    <module id="A_timeline_model">
+      <data_model>tb_prayers_core (root) + tb_prayer_sub_events (children)</data_model>
+      <ux_behavior>User creates petition; enters thread; adds dated sub-events with optional media; sets outcome on root</ux_behavior>
+      <validation_rules>Title non-empty; outcome enum; event_date not future (configurable); media_urls valid URLs</validation_rules>
+      <failure_modes>Orphan sub-events if prayer deleted (CASCADE handles); media upload failure; large media arrays</failure_modes>
+      <recovery_strategy>Soft delete prayer; retain sub-events for restore; retry media upload with backoff</recovery_strategy>
+      <observability>Log petition creation; sub-event counts; outcome distribution</observability>
+    </module>
+    <module id="B_crisis_theology_inventory">
+      <data_model>Requires tb_crisis_entries (id, user_id, title, content, created_at, resolved_at); longevity = resolved_at - created_at</data_model>
+      <ux_behavior>Private gaveta; user adds crisis; marks resolved when understanding reached; longevity displayed</ux_behavior>
+      <validation_rules>Title and content non-empty; resolved_at must be after created_at</validation_rules>
+      <failure_modes>Long-running unresolved entries; accidental resolve</failure_modes>
+      <recovery_strategy>Allow un-resolve; archive old entries; export for user</recovery_strategy>
+      <observability>Track resolution rate; average longevity</observability>
+    </module>
+    <module id="C_fasting_tracker">
+      <data_model>tb_fasting_cycles; duration_hours 4-744; notification_windows JSON array of {offset_hours, message}</data_model>
+      <ux_behavior>Circular progress timer; form for type, duration, prayer link; pre-set notification windows (e.g. 12h, 24h before stress)</ux_behavior>
+      <validation_rules>duration_hours in range; started_at not future; prayer_id exists if provided</validation_rules>
+      <failure_modes>Device sleep skews timer; timezone mismatch; notification delivery failure</failure_modes>
+      <recovery_strategy>Recalc progress on focus; sync with server time; retry notifications</recovery_strategy>
+      <observability>Active cycle count; completion rate; notification delivery metrics</observability>
+    </module>
+    <module id="D_temptation_behavior_management">
+      <data_model>tb_temptation_triggers_logs; typical_times JSON; sos_devotional_ids for linked readings</data_model>
+      <ux_behavior>User catalogs triggers; system schedules interceptor notifications before typical break times; SOS buttons open devotional</ux_behavior>
+      <validation_rules>trigger_type non-empty; typical_times valid structure</validation_rules>
+      <failure_modes>Notification too late; user ignores SOS; false positives</failure_modes>
+      <recovery_strategy>Adjust typical_times from feedback; A/B notification timing; log SOS usage</recovery_strategy>
+      <observability>Trigger catalog size; notification sent vs SOS clicked; evasion success proxy</observability>
+    </module>
+    <module id="E_prayer_board_masonry">
+      <data_model>tb_prayer_board_nodes; theological_justification mandatory; position_order for sort</data_model>
+      <ux_behavior>Masonry grid; post-it style cards; add node with title + justification + optional image</ux_behavior>
+      <validation_rules>theological_justification min 10 chars; title non-empty</validation_rules>
+      <failure_modes>Large images; layout shift on load; drag reorder conflicts</failure_modes>
+      <recovery_strategy>Image optimization; skeleton load; optimistic update with rollback</recovery_strategy>
+      <observability>Board node count; image vs text-only ratio</observability>
+    </module>
+  </module_specs>
+
+  <security_and_privacy>
+    <pin_lock_resume_flow>
+      <step>Listen to document.visibilitychange and Capacitor App.addListener('appStateChange')</step>
+      <step>When app becomes visible/resumed: check last_pin_validated timestamp</step>
+      <step>If elapsed &gt; lock_after_minutes (e.g. 5): show PinLockOverlay, block navigation</step>
+      <step>User enters PIN; compare hash with stored; on match update last_pin_validated, hide overlay</step>
+      <step>Store PIN hash via Web Crypto or bcrypt; never store plaintext</step>
+    </pin_lock_resume_flow>
+    <data_protection>
+      <measure>RLS on all tables; owner-scoped only</measure>
+      <measure>Optional: encrypt pattern_description in tb_temptation_triggers_logs at rest (application-level or pgcrypto)</measure>
+      <measure>Media URLs in Supabase Storage with RLS; signed URLs for private access</measure>
+      <measure>Audit log for subscription changes; no content logging</measure>
+    </data_protection>
+    <admin_boundary_rules>
+      <rule>Admins MUST NOT have SELECT on: tb_prayers_core.title, tb_prayer_sub_events.content, tb_temptation_triggers_logs.pattern_description, tb_prayer_board_nodes.title, tb_prayer_board_nodes.theological_justification</rule>
+      <rule>Service role used only for webhooks and background jobs; never for user-initiated reads</rule>
+      <rule>Analytics role: create view with aggregated counts only; no JOIN to sensitive columns</rule>
+    </admin_boundary_rules>
+  </security_and_privacy>
+
+  <delivery_plan>
+    <phase id="1">
+      <title>SQL + RLS + Auth baseline</title>
+      <tasks>Create Supabase project; run migrations for all tables; enable RLS; add policies; create tb_users trigger from auth.users; implement Next.js auth middleware; basic login/register pages</tasks>
+      <exit_criteria>All tables exist; RLS enforced; user can sign up and access protected route</exit_criteria>
+    </phase>
+    <phase id="2">
+      <title>Core module UIs + internal APIs</title>
+      <tasks>Implement Prayer Timeline (A), Crisis Inventory (B), Fasting Tracker (C), Temptation Management (D), Prayer Board (E); integrate Supabase client; add PinLockOverlay and hooks</tasks>
+      <exit_criteria>All modules CRUD functional; PIN lock works on resume; no sensitive data leakage</exit_criteria>
+    </phase>
+    <phase id="3">
+      <title>Notification orchestration + payment hardening</title>
+      <tasks>Stripe webhook route with verification; push register/schedule stubs; FCM integration for Capacitor; device-side local notifications; end-to-end subscription flow</tasks>
+      <exit_criteria>Webhook processes events idempotently; push tokens stored; notifications fire in test</exit_criteria>
+    </phase>
+    <acceptance_criteria>
+      <criterion>All tables have RLS; no admin plaintext access</criterion>
+      <criterion>Thread-based prayer model with sub-events and outcomes</criterion>
+      <criterion>Fasting cycles 4h-31d with circular UI and notification windows</criterion>
+      <criterion>Temptation triggers with SOS actions</criterion>
+      <criterion>Prayer board masonry with mandatory theological justification</criterion>
+      <criterion>PIN lock on app resume</criterion>
+      <criterion>Stripe webhook verified and idempotent</criterion>
+    </acceptance_criteria>
+  </delivery_plan>
+
+  <open_questions>
+    <question priority="resolved">tb_crisis_entries added to schema for Module B (Crisis Inventory).</question>
+    <question priority="high">App Store/Play Store policy: does subscription-only access require IAP, or is web-managed subscription acceptable for this use case?</question>
+    <question priority="medium">Minimum theological_justification length: 10 chars sufficient or should it be higher (e.g. 50)?</question>
+    <question priority="medium">SOS devotional content: static list, user-curated, or fetched from external API?</question>
+    <question priority="low">Biometric unlock as optional enhancement: implement in Phase 2 or defer?</question>
+  </open_questions>
+</response>

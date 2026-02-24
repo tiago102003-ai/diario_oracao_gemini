@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 40 20% 98%;
+    --foreground: 30 10% 15%;
+    --muted: 35 15% 92%;
+    --muted-foreground: 30 8% 45%;
+    --card: 40 18% 97%;
+    --card-foreground: 30 10% 15%;
+    --border: 35 12% 88%;
+    --input: 35 12% 88%;
+    --primary: 30 25% 35%;
+    --primary-foreground: 40 20% 98%;
+  }
+
+  .dark {
+    --background: 30 10% 8%;
+    --foreground: 40 15% 92%;
+    --muted: 30 12% 14%;
+    --muted-foreground: 35 10% 60%;
+    --card: 30 11% 11%;
+    --card-foreground: 40 15% 92%;
+    --border: 30 10% 18%;
+    --input: 30 10% 18%;
+    --primary: 35 20% 75%;
+    --primary-foreground: 30 10% 8%;
+  }
+}
