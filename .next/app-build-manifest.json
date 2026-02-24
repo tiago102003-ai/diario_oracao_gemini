@@ -1,106 +1,111 @@
 {
   "pages": {
     "/_not-found/page": [
-      "static/chunks/webpack-cb86a99cd2f791d1.js",
+      "static/chunks/webpack-91b2d14d0f678b80.js",
       "static/chunks/fd9d1056-d3e92fa136aef2f5.js",
       "static/chunks/23-0e60a54ba14fa719.js",
       "static/chunks/main-app-842957b52857c8d4.js",
       "static/chunks/app/_not-found/page-26832e7b4818d31c.js"
     ],
     "/layout": [
-      "static/chunks/webpack-cb86a99cd2f791d1.js",
+      "static/chunks/webpack-91b2d14d0f678b80.js",
       "static/chunks/fd9d1056-d3e92fa136aef2f5.js",
       "static/chunks/23-0e60a54ba14fa719.js",
       "static/chunks/main-app-842957b52857c8d4.js",
-      "static/css/e813a65dfe2cc9b4.css",
+      "static/css/a0d5cdc686c3cb9a.css",
       "static/chunks/app/layout-3953a2f3fbe0315c.js"
     ],
     "/(auth)/login/page": [
-      "static/chunks/webpack-cb86a99cd2f791d1.js",
+      "static/chunks/webpack-91b2d14d0f678b80.js",
       "static/chunks/fd9d1056-d3e92fa136aef2f5.js",
       "static/chunks/23-0e60a54ba14fa719.js",
       "static/chunks/main-app-842957b52857c8d4.js",
-      "static/chunks/app/(auth)/login/page-fa574568fd11c9ce.js"
+      "static/chunks/231-af42915bc729f0d5.js",
+      "static/chunks/26-f442991ebf9cd6e9.js",
+      "static/chunks/app/(auth)/login/page-3d6f5b6a4314484d.js"
     ],
     "/(auth)/register/page": [
-      "static/chunks/webpack-cb86a99cd2f791d1.js",
+      "static/chunks/webpack-91b2d14d0f678b80.js",
       "static/chunks/fd9d1056-d3e92fa136aef2f5.js",
       "static/chunks/23-0e60a54ba14fa719.js",
       "static/chunks/main-app-842957b52857c8d4.js",
-      "static/chunks/app/(auth)/register/page-de8762b6d21f0d4d.js"
+      "static/chunks/231-af42915bc729f0d5.js",
+      "static/chunks/26-f442991ebf9cd6e9.js",
+      "static/chunks/app/(auth)/register/page-c95019da48b069fb.js"
     ],
     "/page": [
-      "static/chunks/webpack-cb86a99cd2f791d1.js",
+      "static/chunks/webpack-91b2d14d0f678b80.js",
       "static/chunks/fd9d1056-d3e92fa136aef2f5.js",
       "static/chunks/23-0e60a54ba14fa719.js",
       "static/chunks/main-app-842957b52857c8d4.js",
       "static/chunks/231-af42915bc729f0d5.js",
       "static/chunks/app/page-4fee303b13648f31.js"
     ],
-    "/dashboard/crisis/page": [
-      "static/chunks/webpack-cb86a99cd2f791d1.js",
+    "/dashboard/board/page": [
+      "static/chunks/webpack-91b2d14d0f678b80.js",
       "static/chunks/fd9d1056-d3e92fa136aef2f5.js",
       "static/chunks/23-0e60a54ba14fa719.js",
       "static/chunks/main-app-842957b52857c8d4.js",
-      "static/chunks/app/dashboard/crisis/page-a91d17f3637ab8b6.js"
+      "static/chunks/app/dashboard/board/page-74de166fe5f639bd.js"
     ],
     "/dashboard/layout": [
-      "static/chunks/webpack-cb86a99cd2f791d1.js",
+      "static/chunks/webpack-91b2d14d0f678b80.js",
       "static/chunks/fd9d1056-d3e92fa136aef2f5.js",
       "static/chunks/23-0e60a54ba14fa719.js",
       "static/chunks/main-app-842957b52857c8d4.js",
       "static/chunks/231-af42915bc729f0d5.js",
-      "static/chunks/app/dashboard/layout-da6e92fcf88ed057.js"
-    ],
-    "/dashboard/temptations/page": [
-      "static/chunks/webpack-cb86a99cd2f791d1.js",
-      "static/chunks/fd9d1056-d3e92fa136aef2f5.js",
-      "static/chunks/23-0e60a54ba14fa719.js",
-      "static/chunks/main-app-842957b52857c8d4.js",
-      "static/chunks/app/dashboard/temptations/page-b8bde5959a41b71f.js"
-    ],
-    "/dashboard/board/page": [
-      "static/chunks/webpack-cb86a99cd2f791d1.js",
-      "static/chunks/fd9d1056-d3e92fa136aef2f5.js",
-      "static/chunks/23-0e60a54ba14fa719.js",
-      "static/chunks/main-app-842957b52857c8d4.js",
-      "static/chunks/app/dashboard/board/page-4d44eb50b040604c.js"
-    ],
-    "/dashboard/prayers/page": [
-      "static/chunks/webpack-cb86a99cd2f791d1.js",
-      "static/chunks/fd9d1056-d3e92fa136aef2f5.js",
-      "static/chunks/23-0e60a54ba14fa719.js",
-      "static/chunks/main-app-842957b52857c8d4.js",
-      "static/chunks/app/dashboard/prayers/page-3c7d096bd8c625a5.js"
-    ],
-    "/dashboard/prayers/[id]/page": [
-      "static/chunks/webpack-cb86a99cd2f791d1.js",
-      "static/chunks/fd9d1056-d3e92fa136aef2f5.js",
-      "static/chunks/23-0e60a54ba14fa719.js",
-      "static/chunks/main-app-842957b52857c8d4.js",
-      "static/chunks/app/dashboard/prayers/[id]/page-fb96062e994d8d4e.js"
+      "static/chunks/26-f442991ebf9cd6e9.js",
+      "static/chunks/app/dashboard/layout-d39fac931bda9d9b.js"
     ],
     "/dashboard/fasting/page": [
-      "static/chunks/webpack-cb86a99cd2f791d1.js",
+      "static/chunks/webpack-91b2d14d0f678b80.js",
       "static/chunks/fd9d1056-d3e92fa136aef2f5.js",
       "static/chunks/23-0e60a54ba14fa719.js",
       "static/chunks/main-app-842957b52857c8d4.js",
-      "static/chunks/app/dashboard/fasting/page-8d1beb8b49590dac.js"
+      "static/chunks/app/dashboard/fasting/page-ef8ee4ef60b673ce.js"
+    ],
+    "/dashboard/crisis/page": [
+      "static/chunks/webpack-91b2d14d0f678b80.js",
+      "static/chunks/fd9d1056-d3e92fa136aef2f5.js",
+      "static/chunks/23-0e60a54ba14fa719.js",
+      "static/chunks/main-app-842957b52857c8d4.js",
+      "static/chunks/app/dashboard/crisis/page-174adbe93581da2b.js"
     ],
     "/dashboard/settings/page": [
-      "static/chunks/webpack-cb86a99cd2f791d1.js",
+      "static/chunks/webpack-91b2d14d0f678b80.js",
       "static/chunks/fd9d1056-d3e92fa136aef2f5.js",
       "static/chunks/23-0e60a54ba14fa719.js",
       "static/chunks/main-app-842957b52857c8d4.js",
-      "static/chunks/app/dashboard/settings/page-5533934a5f72dd7f.js"
+      "static/chunks/app/dashboard/settings/page-cca38dc8b2738f56.js"
     ],
     "/dashboard/page": [
-      "static/chunks/webpack-cb86a99cd2f791d1.js",
+      "static/chunks/webpack-91b2d14d0f678b80.js",
       "static/chunks/fd9d1056-d3e92fa136aef2f5.js",
       "static/chunks/23-0e60a54ba14fa719.js",
       "static/chunks/main-app-842957b52857c8d4.js",
       "static/chunks/231-af42915bc729f0d5.js",
       "static/chunks/app/dashboard/page-9a3875f173c41760.js"
+    ],
+    "/dashboard/prayers/[id]/page": [
+      "static/chunks/webpack-91b2d14d0f678b80.js",
+      "static/chunks/fd9d1056-d3e92fa136aef2f5.js",
+      "static/chunks/23-0e60a54ba14fa719.js",
+      "static/chunks/main-app-842957b52857c8d4.js",
+      "static/chunks/app/dashboard/prayers/[id]/page-36e529050e3e753c.js"
+    ],
+    "/dashboard/prayers/page": [
+      "static/chunks/webpack-91b2d14d0f678b80.js",
+      "static/chunks/fd9d1056-d3e92fa136aef2f5.js",
+      "static/chunks/23-0e60a54ba14fa719.js",
+      "static/chunks/main-app-842957b52857c8d4.js",
+      "static/chunks/app/dashboard/prayers/page-96c4530c8ac0e46f.js"
+    ],
+    "/dashboard/temptations/page": [
+      "static/chunks/webpack-91b2d14d0f678b80.js",
+      "static/chunks/fd9d1056-d3e92fa136aef2f5.js",
+      "static/chunks/23-0e60a54ba14fa719.js",
+      "static/chunks/main-app-842957b52857c8d4.js",
+      "static/chunks/app/dashboard/temptations/page-a2e1ea4c12b9eaea.js"
     ]
   }
 }

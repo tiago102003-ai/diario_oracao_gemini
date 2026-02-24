@@ -1,17 +1,18 @@
 {
   "/_not-found/page": "app/_not-found/page.js",
   "/(auth)/login/page": "app/(auth)/login/page.js",
-  "/api/webhooks/stripe/route": "app/api/webhooks/stripe/route.js",
-  "/api/push/register/route": "app/api/push/register/route.js",
-  "/(auth)/register/page": "app/(auth)/register/page.js",
   "/api/push/schedule/route": "app/api/push/schedule/route.js",
+  "/(auth)/register/page": "app/(auth)/register/page.js",
+  "/api/webhooks/stripe/route": "app/api/webhooks/stripe/route.js",
+  "/auth/callback/route": "app/auth/callback/route.js",
+  "/api/push/register/route": "app/api/push/register/route.js",
   "/page": "app/page.js",
-  "/dashboard/crisis/page": "app/dashboard/crisis/page.js",
-  "/dashboard/temptations/page": "app/dashboard/temptations/page.js",
   "/dashboard/board/page": "app/dashboard/board/page.js",
-  "/dashboard/prayers/page": "app/dashboard/prayers/page.js",
-  "/dashboard/prayers/[id]/page": "app/dashboard/prayers/[id]/page.js",
   "/dashboard/fasting/page": "app/dashboard/fasting/page.js",
+  "/dashboard/crisis/page": "app/dashboard/crisis/page.js",
   "/dashboard/settings/page": "app/dashboard/settings/page.js",
-  "/dashboard/page": "app/dashboard/page.js"
+  "/dashboard/page": "app/dashboard/page.js",
+  "/dashboard/prayers/[id]/page": "app/dashboard/prayers/[id]/page.js",
+  "/dashboard/prayers/page": "app/dashboard/prayers/page.js",
+  "/dashboard/temptations/page": "app/dashboard/temptations/page.js"
 }

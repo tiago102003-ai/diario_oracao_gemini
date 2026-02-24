@@ -92,13 +92,13 @@ O app estará em: **http://localhost:3000**
 ## Passo 6: Testar o fluxo
 
 1. **Landing** (`/`) — links para Entrar, Cadastrar, Painel
-2. **Login** (`/login`) — formulário em implementação
-3. **Cadastro** (`/register`) — formulário em implementação
+2. **Login** (`/login`) — formulário com e-mail e senha (Supabase Auth)
+3. **Cadastro** (`/register`) — formulário com nome, e-mail e senha; envia confirmação por e-mail
 4. **Painel** (`/dashboard`) — módulos: Oração, Crises, Jejum, Tentações, Quadro, Configurações
 
 **Sem Supabase configurado:** o middleware não bloqueia; você pode acessar `/dashboard` direto.
 
-**Com Supabase configurado:** usuários não autenticados são redirecionados para `/login`.
+**Com Supabase configurado:** usuários não autenticados são redirecionados para `/login`. Após cadastro, confirme o e-mail pelo link enviado.
 
 ---
 

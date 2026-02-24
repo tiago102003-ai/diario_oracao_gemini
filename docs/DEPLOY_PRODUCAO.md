@@ -7,12 +7,13 @@
 | Landing (`/`), links, navegação | OK | Funciona |
 | Dashboard (`/dashboard`) e módulos | OK (placeholders) | Funciona |
 | Middleware de autenticação | OK | Funciona |
-| Login / Cadastro | Placeholder (sem formulário) | Não funciona |
+| Login / Cadastro | OK (Supabase Auth) | Funciona |
+| Logout | OK | Funciona |
 | CRUD dos módulos (Oração, Crises, etc.) | Placeholder | Não funciona |
 | Supabase (tabelas, RLS) | OK | Funciona |
 | Stripe webhooks | Stub | Precisa configurar |
 
-**Resumo:** O app roda em produção, mas login/cadastro e os módulos ainda são placeholders. O Supabase já está pronto; falta implementar os formulários e a lógica de negócio.
+**Resumo:** Login e cadastro funcionam em produção. O fluxo de confirmação por e-mail usa `/auth/callback` (já coberto por `/**` nas Redirect URLs do Supabase).
 
 ---
 
@@ -33,7 +34,7 @@
 4. **Supabase — URLs de produção:**
    - Authentication → URL Configuration
    - Site URL: `https://seu-dominio.vercel.app`
-   - Redirect URLs: `https://seu-dominio.vercel.app/**`
+   - Redirect URLs: `https://seu-dominio.vercel.app/**` (inclui `/auth/callback` para confirmação de e-mail)
 
 ---
 
